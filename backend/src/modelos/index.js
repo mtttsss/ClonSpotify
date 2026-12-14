@@ -1,8 +1,8 @@
 
-import Usuario from './Usuario.js';
-import Album from './Album.js';
-import Cancion from './Cancion.js';
-import Playlist from './Playlist.js';
+import Usuario from './usuario.js';
+import Album from './album.js';
+import Cancion from './cancion.js';
+import Playlist from './playlist.js';
 
 
 Usuario.hasMany(Playlist, {
