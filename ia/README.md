@@ -30,3 +30,5 @@
 |  [Ver registro](2026-11-11_daviidcjcj_playlist_detalle.md) |
 
 | 2026-11-09 | @daviidcjcj | Claude | Implementacion de la seccion amigos provenientes de usuarios.json, y tambien la opcion de iniciar sesion con las credenciales de usuarios.json | [Ver registro](2026-11-12_daviidcjcj_seccionamigos_usuariosjson.md) |
+
+| 2026-12-13 | @mtttsss | ChatGPT (GPT-6) | Implementación de bcrypt y siembra de datos | [Ver registro](2026-12-13_mtttsss_siembra.md) |
