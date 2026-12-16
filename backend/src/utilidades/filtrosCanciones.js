@@ -32,17 +32,48 @@ export function construirFiltro(busqueda = '', genero = '') {
     return filtro;
 }
 
+function errorConsulta(mensaje) {
+    const error = new Error(mensaje);
+    error.status = 422;
+    throw error;
+}
+
+// [IA] inicio
 export async function listarCanciones(query = {}) {
 
-    const busqueda = query.busqueda || '';
-    const genero = query.genero || '';
+    const busqueda = query.busqueda ?? '';
+    const genero = query.genero ?? '';
     const orden = query.orden || query.ordenarPor || 'id';
 
     const pagina = Number(query.pagina ?? 1);
     const limite = Number(query.limite ?? 12);
 
+    const ordenesValidos = ['id', 'titulo', 'artista', 'duracion'];
+
+    if (typeof busqueda !== 'string' || typeof genero !== 'string') {
+        errorConsulta('Busqueda o genero no valido');
+    }
+
+    if (!ordenesValidos.includes(orden)) {
+        errorConsulta('Ordenamiento no valido');
+    }
+
+    if (Array.isArray(query.pagina) ||
+        !Number.isSafeInteger(pagina) || pagina < 1) {
+        errorConsulta('Pagina no valida');
+    }
+
+    if (Array.isArray(query.limite) ||
+        !Number.isSafeInteger(limite) || limite < 1 || limite > 100) {
+        errorConsulta('Limite no valido');
+    }
+
     const filtro = construirFiltro(busqueda, genero);
     const desplazamiento = (pagina - 1) * limite;
+
+    if (!Number.isSafeInteger(desplazamiento)) {
+        errorConsulta('Pagina demasiado grande');
+    }
 
     const resultado = await Cancion.findAndCountAll({
         where: filtro,
@@ -60,3 +91,4 @@ export async function listarCanciones(query = {}) {
         }
     };
 }
+// [IA] fin
