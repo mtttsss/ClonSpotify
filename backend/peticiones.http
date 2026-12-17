@@ -1,0 +1,24 @@
+@baseUrl = http://localhost:3000
+
+### Comprobar funcionamiento de la API
+GET {{baseUrl}}/api/salud
+
+### Comprobar origen permitido
+GET {{baseUrl}}/api/salud
+Origin: http://127.0.0.1:5500
+
+### Comprobar origen no permitido
+GET {{baseUrl}}/api/salud
+Origin: http://ejemplo.com
+
+
+# Pendiente de integracion del controlador de canciones:
+#
+# GET /api/canciones
+# GET /api/canciones?busqueda=Easykid
+# GET /api/canciones?genero=rock
+# GET /api/canciones?orden=titulo
+# GET /api/canciones?pagina=2&limite=5
+# GET /api/canciones?pagina=-1
+# GET /api/canciones?limite=101
+# GET /api/canciones?orden=inventado
