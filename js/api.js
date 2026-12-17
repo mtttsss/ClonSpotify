@@ -1,3 +1,79 @@
+// [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend.md
+import { API_URL } from "./config.js";
+import { leerToken, borrarSesion, guardarAviso } from "./sesion.js";
+
+function sesionExpirada() {
+    borrarSesion();
+    guardarAviso("Tu sesión expiró. Inicia sesión nuevamente.");
+
+    if (!window.location.pathname.endsWith("login.html")) {
+        window.location.href = "login.html";
+    }
+}
+
+export async function solicitar(metodo, ruta, cuerpo) {
+    const token = leerToken();
+    const cabeceras = { Accept: "application/json" };
+    const opciones = { method: metodo, headers: cabeceras };
+
+    if (token) {
+        cabeceras.Authorization = `Bearer ${token}`;
+    }
+
+    if (cuerpo !== undefined) {
+        cabeceras["Content-Type"] = "application/json";
+        opciones.body = JSON.stringify(cuerpo);
+    }
+
+    let respuesta;
+    try {
+        respuesta = await fetch(`${API_URL}${ruta}`, opciones);
+    } catch {
+        return {
+            ok: false,
+            status: 0,
+            data: null,
+            meta: null,
+            error: "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+            errores: null
+        };
+    }
+
+    let contenido = null;
+    if (respuesta.status !== 204) {
+        try {
+            contenido = await respuesta.json();
+        } catch {
+            contenido = null;
+        }
+    }
+
+    if (respuesta.ok) {
+        return {
+            ok: true,
+            status: respuesta.status,
+            data: contenido?.data ?? null,
+            meta: contenido?.meta ?? null,
+            error: null,
+            errores: null
+        };
+    }
+
+    if (respuesta.status === 401 && token) {
+        sesionExpirada();
+    }
+
+    return {
+        ok: false,
+        status: respuesta.status,
+        data: null,
+        meta: null,
+        error: contenido?.error ?? `El servidor respondió con el código ${respuesta.status}.`,
+        errores: contenido?.errores ?? null
+    };
+}
+// [IA] fin
+
 // [IA] inicio · ia/2026-11-09_mtttsss_api-obtener-canciones.md
 
 // Tiempo de espera simulado: 500 milisegundos
