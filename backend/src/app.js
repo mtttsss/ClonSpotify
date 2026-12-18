@@ -6,6 +6,7 @@ import { manejarErrores } from './middlewares/errores.js';
 import rutasAuth from './rutas/auth.js';
 import rutasPlaylists from './rutas/playlists.js';
 import rutasAlbumes from './rutas/albumes.js';
+import rutasUsuarios from './rutas/usuarios.js';
 
 const app = express();
 
@@ -27,6 +28,14 @@ app.use('/api/canciones', rutasCanciones);
 app.use('/api/auth', rutasAuth);
 app.use('/api/playlists', rutasPlaylists);
 app.use('/api/albumes', rutasAlbumes);
+
+app.use('/api/usuarios', rutasUsuarios);
+
+app.use((req, res) => {
+    return res.status(404).json({
+        error: 'Ruta no encontrada.'
+    });
+});
 
 app.use(manejarErrores);
 export default app;

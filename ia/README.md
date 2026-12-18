@@ -35,4 +35,8 @@
 
 | 2026-12-15 | @cristoballopez3-cpu | ChatGPT (GPT-6.2) | Implementacion del listado de canciones mediante Sequelize | [Ver registro](2026-12-15_cristoballopez3-cpu-listado.md) |
 
+| 2026-12-16 | @mtttsss | ChatGPT | Autenticacion | [Ver registro](2026-12-16_mtttsss_autenticacion.md) |
+
 | 2026-12-16 | @cristoballopez3-cpu | ChatGPT (GPT-6.2) | Implementacion de peticiones HTTP para comprobar la API | [Ver registro](2026-12-16_cristoballopez3-cpu-peticiones.md) |
+
+| 2026-12-18 | @mtttsss | ChatGPT | Controladores y rutas de usuarios | [Ver registro](2026-12-18_mtttsss_usuarios.md) |
