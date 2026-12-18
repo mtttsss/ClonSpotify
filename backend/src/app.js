@@ -7,6 +7,7 @@ import rutasAuth from './rutas/auth.js';
 import rutasPlaylists from './rutas/playlists.js';
 import rutasAlbumes from './rutas/albumes.js';
 import rutasUsuarios from './rutas/usuarios.js';
+import rutasFavoritos from './rutas/favoritos.js';
 
 const app = express();
 
@@ -28,7 +29,7 @@ app.use('/api/canciones', rutasCanciones);
 app.use('/api/auth', rutasAuth);
 app.use('/api/playlists', rutasPlaylists);
 app.use('/api/albumes', rutasAlbumes);
-
+app.use('/api/favoritos', rutasFavoritos);
 app.use('/api/usuarios', rutasUsuarios);
 
 app.use((req, res) => {
