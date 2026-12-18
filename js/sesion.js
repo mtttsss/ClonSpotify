@@ -32,3 +32,17 @@ export function guardarAviso(mensaje) {
     sessionStorage.setItem(CLAVE_AVISO, mensaje);
 }
 // [IA] fin
+
+export function leerUsuario() {
+    try {
+        return JSON.parse(localStorage.getItem(CLAVE_SESION));
+    } catch {
+        return null;
+    }
+}
+
+export function leerAviso() {
+    const aviso = sessionStorage.getItem(CLAVE_AVISO);
+    sessionStorage.removeItem(CLAVE_AVISO);
+    return aviso;
+}

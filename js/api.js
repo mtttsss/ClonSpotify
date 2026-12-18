@@ -1,6 +1,6 @@
 // [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend.md
 import { API_URL } from "./config.js";
-import { leerToken, borrarSesion, guardarAviso } from "./sesion.js";
+import { leerToken, borrarSesion, guardarAviso, guardarSesion } from "./sesion.js";
 
 function sesionExpirada() {
     borrarSesion();
@@ -11,7 +11,7 @@ function sesionExpirada() {
     }
 }
 
-export async function solicitar(metodo, ruta, cuerpo) {
+export async function solicitar(metodo, ruta, cuerpo, { redirigirEn401 = true } = {}) {
     const token = leerToken();
     const cabeceras = { Accept: "application/json" };
     const opciones = { method: metodo, headers: cabeceras };
@@ -59,7 +59,7 @@ export async function solicitar(metodo, ruta, cuerpo) {
         };
     }
 
-    if (respuesta.status === 401 && token) {
+    if (respuesta.status === 401 && token && redirigirEn401) {
         sesionExpirada();
     }
 
@@ -704,7 +704,6 @@ export async function obtenerAlbumes({ categoria = "" } = {}) {
 // ---------------------------------------------------------------
 // USUARIOS Y SESIÓN
 //   obtenerUsuarios()  -> GET  /api/usuarios
-//   iniciarSesion(...) -> POST /api/login
 // ---------------------------------------------------------------
 
 // Quita la contraseña antes de entregar un usuario a las vistas
@@ -755,60 +754,44 @@ export async function obtenerUsuarios() {
     }
 }
 
-// Valida contra usuarios.json y, si no está, contra los registrados en localStorage
+
+
 export async function iniciarSesion(identificador, password) {
-    await esperar(LATENCIA);
+    const respuesta = await solicitar("POST", "/auth/login", {
+        correo: identificador.trim(),
+        password
+    });
 
-    if (typeof identificador !== "string" || identificador.trim() === "" ||
-        typeof password !== "string" || password === "") {
+    if (!respuesta.ok) {
+        return respuesta;
+    }
+
+    const { token, usuario } = respuesta.data ?? {};
+
+    if (!token || !usuario) {
         return {
+            ...respuesta,
             ok: false,
-            status: 400,
             data: null,
-            error: "Debes ingresar tus credenciales"
+            error: "El servidor respondió con datos inesperados."
         };
     }
 
-    try {
-        const buscado = identificador.trim().toLowerCase();
+    guardarSesion(token, usuario);
+    return respuesta;
+}
 
-        const delJson = await leerUsuariosMock();
-        const delRegistro = JSON.parse(localStorage.getItem("usuarios_tenji")) || [];
+export function registrarUsuario({ nombre, correo, password }) {
+    return solicitar("POST", "/auth/registro", { nombre, correo, password });
+}
 
-        const coincide = (u) => {
-            return (
-                (u.correo || "").toLowerCase() === buscado ||
-                (u.nombre || "").toLowerCase() === buscado
-            ) && u.password === password;
-        };
+export function obtenerSesionActual() {
+    return solicitar("GET", "/auth/yo");
+}
 
-        const usuario = delJson.find(coincide) || delRegistro.find(coincide);
-
-        if (!usuario) {
-            return {
-                ok: false,
-                status: 401,
-                data: null,
-                error: "Correo o contraseña incorrectos."
-            };
-        }
-
-        return {
-            ok: true,
-            status: 200,
-            data: usuarioPublico(usuario),
-            error: null
-        };
-    } catch (error) {
-        console.error("Error en iniciarSesion:", error);
-
-        return {
-            ok: false,
-            status: 500,
-            data: null,
-            error: "No se pudo iniciar sesión. Intenta nuevamente."
-        };
-    }
+export async function cerrarSesion() {
+    await solicitar("POST", "/auth/logout", undefined, { redirigirEn401: false });
+    borrarSesion();
 }
 
 // [IA] fin
