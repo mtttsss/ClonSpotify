@@ -120,6 +120,8 @@ async function cargarDetalleInterno() {
     if (!respuesta.ok) {
         if (respuesta.status === 404) {
             mostrarError("Playlist no encontrada");
+                    } else if (respuesta.status === 403) {
+            mostrarError("No tienes permiso para ver esta playlist.");
         } else if (respuesta.status === 400) {
             mostrarError(respuesta.error);
         } else {

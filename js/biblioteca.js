@@ -130,7 +130,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 cerrarModal();
                 await cargarMisPlaylists();
             } else {
-                if (errorPlaylist) errorPlaylist.textContent = respuesta.error;
+                                if (errorPlaylist) {
+                    errorPlaylist.textContent = respuesta.errores?.nombre
+                        ?? respuesta.errores?.descripcion
+                        ?? respuesta.error;
+                }
                 btnGuardarModal.disabled = false;
                 btnGuardarModal.textContent =
                     playlistEnEdicion !== null ? 'Guardar cambios' : 'Crear';
