@@ -89,127 +89,42 @@ function esperar(ms) {
 
 
 // [IA] inicio · ia/2026-11-09_mtttsss_api-obtener-canciones.md
+function construirQuery(parametros) {
+    const query = new URLSearchParams();
 
-export async function obtenerCanciones({
+    for (const [clave, valor] of Object.entries(parametros)) {
+        if (valor !== "" && valor !== undefined && valor !== null) {
+            query.set(clave, valor);
+        }
+    }
+
+    const texto = query.toString();
+    return texto ? `?${texto}` : "";
+}
+
+const LIMITE_CATALOGO = 100;
+
+export function obtenerCanciones({
     busqueda = "",
     genero = "",
-    ordenarPor = ""
+    ordenarPor = "",
+    pagina = "",
+    limite = LIMITE_CATALOGO
 } = {}) {
-
-    await esperar(LATENCIA);
-
-    try {
-        const respuesta = await fetch(new URL("../mocks/canciones.json", import.meta.url));
-
-        if (!respuesta.ok) {
-            return {
-                ok: false,
-                status: respuesta.status,
-                data: null,
-                error: "No se pudieron cargar las canciones"
-            };
-        }
-
-        let canciones = await respuesta.json();
-
-        // [IA] fin
-
-        // [IA] inicio · ia/2026-11-10_mtttsss_api-busqueda-canciones.md
-
-        if (busqueda) {
-            canciones = canciones.filter((cancion) => {
-                return (
-                    cancion.titulo.toLowerCase().includes(busqueda.toLowerCase()) ||
-                    cancion.artista.toLowerCase().includes(busqueda.toLowerCase())
-                );
-            });
-        }
-
-        // [IA] fin
-
-        // [IA] inicio · ia/2026-11-10_mtttsss_api-filtro-genero.md
-
-        if (genero) {
-            canciones = canciones.filter((cancion) => {
-                return cancion.genero.toLowerCase() === genero.toLowerCase();
-            });
-        }
-
-        // [IA] fin
-
-        if (ordenarPor === "duracion") {
-            canciones.sort((a, b) => a.duracion - b.duracion);
-        }
-
-        // sirve para ordenar por que cancion dura mas
-
-        if (ordenarPor === "titulo") {
-            canciones.sort((a, b) =>
-                a.titulo.localeCompare(b.titulo, "es")
-            );
-        }
-
-        // sirve para ordenar por titulo de la cancion
-
-        if (ordenarPor === "artista") {
-            canciones.sort((a, b) =>
-                a.artista.localeCompare(b.artista, "es")
-            );
-        }
-
-        // sirve para ordenar por artista de la cancion
-
-        // [IA] inicio · ia/2026-11-09_mtttsss_api-obtener-canciones.md
-
-        return {
-            ok: true,
-            status: 200,
-            data: canciones,
-            error: null
-        };
-
-    } catch (error) {
-        return {
-            ok: false,
-            status: 500,
-            data: null,
-            error: "Ocurrió un error al cargar las canciones"
-        };
-    }
+    return solicitar("GET", `/canciones${construirQuery({
+        busqueda: busqueda.trim(),
+        genero,
+        orden: ordenarPor,
+        pagina,
+        limite
+    })}`);
 }
 
 
 
-export async function obtenerCancion(id) {
-
-    const respuesta = await obtenerCanciones();
-
-    if (!respuesta.ok) {
-        return respuesta;
-    }
-
-    const cancion = respuesta.data.find((c) => {
-        return c.id === id;
-    });
-
-    if (!cancion) {
-        return {
-            ok: false,
-            status: 404,
-            data: null,
-            error: "Canción no encontrada"
-        };
-    }
-
-    return {
-        ok: true,
-        status: 200,
-        data: cancion,
-        error: null
-    };
+export function obtenerCancion(id) {
+    return solicitar("GET", `/canciones/${encodeURIComponent(id)}`);
 }
-
-// [IA] fin
 
 
 // CRUD, esta parte es para crear, actualizar y eliminar canciones, esta parte igual que la anterior fue una combinacion de IA con aprendizaje propio
@@ -645,55 +560,10 @@ export async function eliminarPlaylist(id) {
 
 
 
-export async function obtenerAlbumes({ categoria = "" } = {}) {
-
-    await esperar(LATENCIA);
-
-    try {
-        const respuesta = await fetch(
-            new URL("../mocks/albumes.json", import.meta.url)
-        );
-
-        if (!respuesta.ok) {
-            return {
-                ok: false,
-                status: respuesta.status,
-                data: null,
-                error: "No se pudieron cargar los álbumes"
-            };
-        }
-
-        let albumes = await respuesta.json();
-
-        if (!Array.isArray(albumes)) {
-            throw new Error("Los datos de álbumes no son válidos");
-        }
-
-
-        if (categoria) {
-            albumes = albumes.filter((album) => {
-                return album.categoria.toLowerCase() === categoria.toLowerCase();
-            });
-        }
-
-        return {
-            ok: true,
-            status: 200,
-            data: albumes,
-            error: null
-        };
-
-    } catch (error) {
-        console.error("Error al obtener álbumes:", error);
-
-        return {
-            ok: false,
-            status: 500,
-            data: null,
-            error: "Ocurrió un error al cargar los álbumes"
-        };
-    }
+export function obtenerAlbumes({ categoria = "" } = {}) {
+    return solicitar("GET", `/albumes${construirQuery({ categoria })}`);
 }
+
 
 
 // [IA] fin
