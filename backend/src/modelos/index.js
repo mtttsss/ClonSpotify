@@ -30,4 +30,19 @@ Cancion.belongsToMany(Playlist, {
 });
 
 
+Usuario.belongsToMany(Cancion, {
+    through: 'usuario_favoritos',
+    foreignKey: 'usuarioId',
+    otherKey: 'cancionId',
+    as: 'favoritos'
+});
+
+Cancion.belongsToMany(Usuario, {
+    through: 'usuario_favoritos',
+    foreignKey: 'cancionId',
+    otherKey: 'usuarioId',
+    as: 'usuariosFavoritos'
+});
+
+
 export { Usuario, Album, Cancion, Playlist };
