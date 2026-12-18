@@ -73,7 +73,66 @@ export async function solicitar(metodo, ruta, cuerpo, { redirigirEn401 = true } 
     };
 }
 // [IA] fin
+// [IA] inicio · ia/2026-12-18_daviidcjcj_integracion-auth-playlists.md
+// ---------------------------------------------------------------
+// AUTENTICACION
+//   iniciarSesion(correo, password) -> POST /api/auth/login
+//   registrarUsuario(datos)         -> POST /api/auth/registro
+//   obtenerSesionActual()           -> GET  /api/auth/yo
+//   cerrarSesion()                  -> POST /api/auth/logout (204)
+// ---------------------------------------------------------------
 
+// En login y registro un 401/409 NO significa "sesion expirada", es una
+// respuesta esperada (credenciales malas, correo repetido). Por eso
+// redirigirEn401 va en false: asi no se redirige ni se borra la sesion.
+export async function iniciarSesion(correo, password) {
+    const respuesta = await solicitar(
+        "POST",
+        "/auth/login",
+        { correo: correo.trim(), password },
+        { redirigirEn401: false }
+    );
+
+    if (!respuesta.ok) {
+        return respuesta;
+    }
+
+    const { token, usuario } = respuesta.data ?? {};
+
+    if (!token || !usuario) {
+        return {
+            ...respuesta,
+            ok: false,
+            data: null,
+            error: "El servidor respondió con datos inesperados."
+        };
+    }
+
+    guardarSesion(token, usuario);
+    return respuesta;
+}
+
+export function registrarUsuario({ nombre, correo, password }) {
+    return solicitar(
+        "POST",
+        "/auth/registro",
+        { nombre, correo, password },
+        { redirigirEn401: false }
+    );
+}
+
+// Si el token expiro, solicitar() borra la sesion y redirige al login.
+export function obtenerSesionActual() {
+    return solicitar("GET", "/auth/yo");
+}
+
+// Si el token ya expiro el servidor responde 401: no importa, la sesion
+// local se borra igual.
+export async function cerrarSesion() {
+    await solicitar("POST", "/auth/logout", undefined, { redirigirEn401: false });
+    borrarSesion();
+}
+// [IA] fin
 // [IA] inicio · ia/2026-11-09_mtttsss_api-obtener-canciones.md
 
 // Tiempo de espera simulado: 500 milisegundos
