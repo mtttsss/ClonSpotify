@@ -115,7 +115,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function pintarStats(m) {
         const badgePlaylists = m.totalPlaylists === 0
             ? 'Crea una en tu biblioteca'
-            : `${m.cancionesGuardadas} canciones guardadas`;
+                        // [IA] inicio · ia/2026-12-18_daviidcjcj_detalle-dashboard-http.md
+            : 'En tu biblioteca';
+            // [IA] fin
 
         const tarjetas = [
             { icono: '🎧', valor: formatearDuracion(m.segundosTotales), label: 'Duración del catálogo', badge: `${m.totalCanciones} canciones`, tipo: 'neutro' },
