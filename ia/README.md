@@ -32,3 +32,7 @@
 | 2026-11-09 | @daviidcjcj | Claude | Implementacion de la seccion amigos provenientes de usuarios.json, y tambien la opcion de iniciar sesion con las credenciales de usuarios.json | [Ver registro](2026-11-12_daviidcjcj_seccionamigos_usuariosjson.md) |
 
 | 2026-12-13 | @mtttsss | ChatGPT (GPT-6) | Implementación de bcrypt y siembra de datos | [Ver registro](2026-12-13_mtttsss_siembra.md) |
+
+| 2026-12-15 | @cristoballopez3-cpu | ChatGPT (GPT-6.2) | Implementacion del listado de canciones mediante Sequelize | [Ver registro](2026-12-15_cristoballopez3-cpu-listado.md) |
+
+| 2026-12-16 | @cristoballopez3-cpu | ChatGPT (GPT-6.2) | Implementacion de peticiones HTTP para comprobar la API | [Ver registro](2026-12-16_cristoballopez3-cpu-peticiones.md) |

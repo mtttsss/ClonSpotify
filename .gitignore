@@ -4,4 +4,7 @@ node_modules/
 Thumbs.db
 *.log
 .env
-backend/datos/*.sqlite
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm

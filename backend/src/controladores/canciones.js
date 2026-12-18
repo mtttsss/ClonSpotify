@@ -1,15 +1,11 @@
-
 import Cancion from '../modelos/cancion.js';
+import { listarCanciones } from '../utilidades/filtrosCanciones.js';
 
 
 export async function obtenerCanciones(req, res) {
-    const canciones = await Cancion.findAll({
-        order: [['id', 'ASC']]
-    });
+    const canciones = await listarCanciones(req.query);
 
-    res.status(200).json({
-        data: canciones
-    });
+    res.status(200).json(canciones);
 }
 
 
