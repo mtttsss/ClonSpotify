@@ -1,5 +1,6 @@
 
-import { obtenerCanciones } from "./api.js";
+import { obtenerFavoritos } from "./api.js";
+import { leerToken } from "./sesion.js";
 
 
 function mostrarCarga(destino, mensaje) {
@@ -29,48 +30,31 @@ async function cargarLikes() {
 
     if (!contenedorLikes || !estadoLikes) return;
 
-    const usuario = JSON.parse(localStorage.getItem('sesion_tenji'));
-
-    if (!usuario || usuario.id === undefined || usuario.id === null) {
+    // [IA] inicio · ia/2026-12-18_daviidcjcj_favoritos-http.md
+    if (!leerToken()) {
         estadoLikes.textContent = 'Debes iniciar sesión para ver tus favoritos.';
-        return;
-    }
-
-    const clave = `tenji_likes_${usuario.id}`;
-
-    let likesGuardados;
-
-    try {
-        likesGuardados = JSON.parse(localStorage.getItem(clave)) || [];
-    } catch (error) {
-        estadoLikes.textContent = 'No se pudieron leer los favoritos guardados.';
-        console.error('Error al leer los Likes:', error);
-        return;
-    }
-
-    if (!Array.isArray(likesGuardados) || likesGuardados.length === 0) {
-        contenedorLikes.replaceChildren();
-        estadoLikes.textContent = 'Todavía no tienes canciones favoritas.';
         return;
     }
 
     mostrarCarga(estadoLikes, 'Cargando tus canciones favoritas...');
 
     try {
-        const respuesta = await obtenerCanciones();
+        const respuesta = await obtenerFavoritos();
 
         if (!respuesta.ok) {
             mostrarError(estadoLikes, 'No se pudieron cargar tus canciones favoritas.', cargarLikes);
             return;
         }
 
-        const idsFavoritos = new Set(likesGuardados.map(String));
-
-        const cancionesFavoritas = respuesta.data.filter(cancion =>
-            idsFavoritos.has(String(cancion.id))
-        );
+        const cancionesFavoritas = respuesta.data;
 
         contenedorLikes.replaceChildren();
+
+        if (cancionesFavoritas.length === 0) {
+            estadoLikes.textContent = 'Todavía no tienes canciones favoritas.';
+            return;
+        }
+// [IA] fin
 
         cancionesFavoritas.forEach(cancion => {
 
@@ -98,9 +82,7 @@ async function cargarLikes() {
             contenedorLikes.appendChild(tarjeta);
         });
 
-        estadoLikes.textContent = cancionesFavoritas.length === 0
-            ? 'No se encontraron las canciones guardadas en favoritos.'
-            : `Tienes ${cancionesFavoritas.length} canciones favoritas.`;
+                estadoLikes.textContent = `Tienes ${cancionesFavoritas.length} canciones favoritas.`;
 
     } catch (error) {
         console.error('Error al cargar los Likes:', error);
