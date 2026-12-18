@@ -1,6 +1,6 @@
 // [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend.md
 import { API_URL } from "./config.js";
-import { leerToken, borrarSesion, guardarAviso, guardarSesion } from "./sesion.js";
+import { leerToken, leerUsuario, borrarSesion, guardarAviso, guardarSesion } from "./sesion.js";
 
 function sesionExpirada() {
     borrarSesion();
@@ -568,100 +568,26 @@ export function obtenerAlbumes({ categoria = "" } = {}) {
 
 // [IA] fin
 
-// [IA] inicio · ia/2026-11-12_daviidcjcj_seccionamigos_usuariosjson.md
-// Las validaciones fueron hechas en su mayoria por mi, por lo que no documente todo en el md
-
+// [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend-usuarios.md
 // ---------------------------------------------------------------
-// USUARIOS Y SESIÓN
-//   obtenerUsuarios()  -> GET  /api/usuarios
+// USUARIOS
+//   obtenerUsuarios()        -> GET /api/usuarios
+//   actualizarUsuario(...)   -> PUT /api/usuarios/:id
 // ---------------------------------------------------------------
 
-// Quita la contraseña antes de entregar un usuario a las vistas
-function usuarioPublico(usuario) {
-    const { password, ...resto } = usuario;
-    return resto;
+// Lista de usuarios para la sección de amistades
+export function obtenerUsuarios() {
+    return solicitar("GET", "/usuarios");
 }
 
-// Lee usuarios.json (con contraseña, solo uso interno)
-async function leerUsuariosMock() {
-    const respuesta = await fetch(new URL("../mocks/usuarios.json", import.meta.url));
+// Edita el perfil del usuario (hoy solo el avatar) y actualiza la sesión local
+export async function actualizarUsuario(id, datos) {
+    const respuesta = await solicitar("PUT", `/usuarios/${encodeURIComponent(id)}`, datos);
 
-    if (!respuesta.ok) {
-        throw new Error("No se pudo leer usuarios.json (" + respuesta.status + ")");
+    if (respuesta.ok && respuesta.data) {
+        guardarSesion(leerToken(), { ...leerUsuario(), ...respuesta.data });
     }
 
-    const usuarios = await respuesta.json();
-
-    if (!Array.isArray(usuarios)) {
-        throw new Error("Los datos de usuarios no son válidos");
-    }
-
-    return usuarios;
-}
-
-// Devuelve los usuarios del JSON SIN contraseña (para la sección amigos)
-export async function obtenerUsuarios() {
-    await esperar(LATENCIA);
-
-    try {
-        const usuarios = await leerUsuariosMock();
-
-        return {
-            ok: true,
-            status: 200,
-            data: usuarios.map(usuarioPublico),
-            error: null
-        };
-    } catch (error) {
-        console.error("Error en obtenerUsuarios:", error);
-
-        return {
-            ok: false,
-            status: 500,
-            data: null,
-            error: "Ocurrió un error al cargar los usuarios"
-        };
-    }
-}
-
-
-
-export async function iniciarSesion(identificador, password) {
-    const respuesta = await solicitar("POST", "/auth/login", {
-        correo: identificador.trim(),
-        password
-    });
-
-    if (!respuesta.ok) {
-        return respuesta;
-    }
-
-    const { token, usuario } = respuesta.data ?? {};
-
-    if (!token || !usuario) {
-        return {
-            ...respuesta,
-            ok: false,
-            data: null,
-            error: "El servidor respondió con datos inesperados."
-        };
-    }
-
-    guardarSesion(token, usuario);
     return respuesta;
 }
-
-export function registrarUsuario({ nombre, correo, password }) {
-    return solicitar("POST", "/auth/registro", { nombre, correo, password });
-}
-
-export function obtenerSesionActual() {
-    return solicitar("GET", "/auth/yo");
-}
-
-export async function cerrarSesion() {
-    await solicitar("POST", "/auth/logout", undefined, { redirigirEn401: false });
-    borrarSesion();
-}
-
 // [IA] fin

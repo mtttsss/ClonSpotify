@@ -40,7 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Abrir modal para editar
     document.addEventListener('click', async (event) => {
         const botonEditar = event.target.closest('.btn-editar');
         if (!botonEditar) return;
