@@ -19,7 +19,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuPerfil = document.getElementById('menuPerfil');
     const btnCerrarSesion = document.getElementById('btnCerrarSesion');
 
-
     //nuevo
     if (usuarioActivo) {
         if (btnIrLogin) btnIrLogin.style.display = 'none';
@@ -35,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (nombrePerfil) nombrePerfil.textContent = usuarioActivo.nombre;
         if (estadisticas) estadisticas.textContent = `${usuarioActivo.correo} • Oyente frecuente`;
 
-                // [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend-usuarios.md
+        // [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend-usuarios.md
         if (fotoPerfil) {
             if (usuarioActivo.avatar) fotoPerfil.src = usuarioActivo.avatar;
 
@@ -61,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         // [IA] fin
     }
-    
 
     if (btnPerfil && menuPerfil) {
         btnPerfil.addEventListener('click', (event) => {
@@ -77,16 +75,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (btnCerrarSesion) {
-    btnCerrarSesion.addEventListener('click', (event) => {
-        event.preventDefault();
-        borrarSesion();
-        window.location.href = 'index.html';
-    });
-}
-
-
+        btnCerrarSesion.addEventListener('click', (event) => {
+            event.preventDefault();
+            borrarSesion();
+            window.location.href = 'index.html';
+        });
+    }
 });
-// [IA] fin 
+// [IA] fin
 
 
 // [IA] inicio · ia/2026-12-18_daviidcjcj_integracion-auth-playlists.md
@@ -96,11 +92,10 @@ if (avisoSesion) {
 }
 // [IA] fin
 
+const formLogin = document.getElementById('formLogin');
+
 if (formLogin) {
-
-
     formLogin.addEventListener('submit', (event) => {
-
         event.preventDefault();
 
         const correo = document.getElementById('correo');
@@ -116,7 +111,7 @@ if (formLogin) {
 
         if (correo.value.trim() === '') {
             errorCorreo.textContent =
-                                'Debes ingresar tu correo';
+                'Debes ingresar tu correo';
             formularioValido = false;
         }
         else if (correo.validity && correo.validity.typeMismatch) {
@@ -137,7 +132,7 @@ if (formLogin) {
             botonLogin.style.opacity = '0.7';
             botonLogin.style.cursor = 'not-allowed';
 
-                        // [IA] inicio · ia/2026-12-18_daviidcjcj_integracion-auth-playlists.md
+            // [IA] inicio · ia/2026-12-18_daviidcjcj_integracion-auth-playlists.md
             iniciarSesion(correo.value, password.value).then((resultado) => {
                 if (resultado.ok) {
                     // iniciarSesion() ya guardo el token y el usuario (guardarSesion).
@@ -161,17 +156,13 @@ if (formLogin) {
             });
             // [IA] fin
         }
-
     });
-
 }
 
 const formRegister = document.getElementById('formRegister');
 
 if (formRegister) {
-
-    formRegister.addEventListener('submit', (event) => {
-
+    formRegister.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         const correo = document.getElementById('correo');
@@ -217,47 +208,45 @@ if (formRegister) {
             botonRegistro.style.opacity = '0.7';
             botonRegistro.style.cursor = 'not-allowed';
 
-            // [IA] inicio · ia/2026-11-09_daviidcjcj_implementaciones_validacion_login.md
-
-            let usuarios = JSON.parse(localStorage.getItem('usuarios_tenji')) || [];
-
-            const usuarioExiste = usuarios.find(u => u.correo === correo.value);
-
-            if (usuarioExiste) {
-                setTimeout(() => {
-                    errorCorreo.textContent = 'Este correo ya está registrado.';
-                    botonRegistro.disabled = false;
-                    botonRegistro.textContent = 'Registrarse';
-                    botonRegistro.style.opacity = '1';
-                    botonRegistro.style.cursor = 'pointer';
-                }, 500);
-            } else {
-                usuarios.push({
-                    nombre: nombre.value,
-                    correo: correo.value,
-                    password: password.value,
-                    avatar: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ3a_6yzKLNCC5EkBpF5ZtwtX6xBva21gWqWXXDQAQKMdu7LkqFjfPQkd4&s=10"
+            try {
+                const resultado = await registrarUsuario({
+                    nombre: nombre.value.trim(),
+                    correo: correo.value.trim(),
+                    password: password.value
                 });
-                localStorage.setItem('usuarios_tenji', JSON.stringify(usuarios));
 
-                // [IA] fin
+                if (!resultado.ok) {
+                    const errores = resultado.errores ?? {};
 
-                setTimeout(() => {
-                    botonRegistro.style.backgroundColor = '#28a745';
-                    botonRegistro.textContent = '¡Registro exitoso! Redirigiendo...';
+                    errorNombre.textContent = errores.nombre ?? '';
+                    errorCorreo.textContent = errores.correo ?? '';
+                    errorPassword.textContent = errores.password ?? '';
 
-                    setTimeout(() => {
-                        window.location.href = 'login.html';
-                    }, 1000);
-                }, 1500);
+                    if (resultado.status === 409) {
+                        errorCorreo.textContent = resultado.error;
+                    } else if (!errores.nombre && !errores.correo && !errores.password) {
+                        errorCorreo.textContent = resultado.error ?? 'No se pudo completar el registro.';
+                    }
+
+                    return;
+                }
+
+                botonRegistro.textContent = '¡Registro exitoso! Redirigiendo...';
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Error al registrar usuario:', error);
+                errorCorreo.textContent = 'Ocurrió un error al registrar el usuario.';
+            } finally {
+                botonRegistro.disabled = false;
+                botonRegistro.textContent = 'Registrarse';
+                botonRegistro.style.opacity = '1';
+                botonRegistro.style.cursor = 'pointer';
             }
         }
-
     });
-
 }
 
-// toggle de contraseña 
+// toggle de contraseña
 
 const btnMostrarClave = document.getElementById('btnMostrarClave');
 const inputPassword = document.getElementById('password');
@@ -273,4 +262,3 @@ if (btnMostrarClave && inputPassword) {
         }
     });
 }
-
