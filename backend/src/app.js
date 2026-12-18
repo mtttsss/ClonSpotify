@@ -1,6 +1,10 @@
 
 import express from 'express';
 import cors from 'cors';
+import rutasCanciones from './rutas/canciones.js';
+import { manejarErrores } from './middlewares/errores.js';
+import rutasAuth from './rutas/auth.js';
+import rutasPlaylists from './rutas/playlists.js';
 
 const app = express();
 
@@ -18,4 +22,9 @@ app.get('/api/salud', (req, res) => {
     });
 });
 
+app.use('/api/canciones', rutasCanciones);
+app.use('/api/auth', rutasAuth);
+app.use('/api/playlists', rutasPlaylists);
+
+app.use(manejarErrores);
 export default app;
