@@ -3,14 +3,18 @@
 import { iniciarSesion, registrarUsuario, obtenerSesionActual, cerrarSesion, actualizarUsuario } from "./api.js";
 import { mostrarToast } from "./notificaciones.js";
 import { leerAviso } from "./sesion.js";
-import { leerUsuario, borrarSesion } from "./sesion.js";
+import { leerUsuario } from "./sesion.js";
 
 const usuarioActivo = leerUsuario();
 const paginasProtegidas = ['dashboard.html', 'perfil.html', 'biblioteca.html', 'configuracion.html', 'playlist.html'];
 const paginaActual = window.location.pathname.split('/').pop();
 
-if (paginasProtegidas.includes(paginaActual) && !usuarioActivo) {
-    window.location.href = 'login.html';
+if (paginasProtegidas.includes(paginaActual)) {
+    if (!usuarioActivo) {
+        window.location.href = 'login.html';
+    } else {
+        obtenerSesionActual();
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -75,12 +79,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (btnCerrarSesion) {
-        btnCerrarSesion.addEventListener('click', (event) => {
-            event.preventDefault();
-            borrarSesion();
-            window.location.href = 'index.html';
-        });
-    }
+    btnCerrarSesion.addEventListener('click', async (event) => {
+        event.preventDefault();
+        await cerrarSesion();
+        window.location.href = 'index.html';
+    });
+}
 });
 // [IA] fin
 
