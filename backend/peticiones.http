@@ -183,6 +183,61 @@ Authorization: Bearer {{login.response.body.$.data.token}}
 ### Listar playlists sin autenticacion
 GET {{baseUrl}}/api/playlists
 
+# Favoritos
+
+### Listar favoritos
+GET {{baseUrl}}/api/favoritos
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Agregar favorito
+POST {{baseUrl}}/api/favoritos/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Agregar favorito duplicado
+POST {{baseUrl}}/api/favoritos/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Comprobar favorito agregado
+GET {{baseUrl}}/api/favoritos
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Quitar favorito
+DELETE {{baseUrl}}/api/favoritos/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Comprobar favorito eliminado
+GET {{baseUrl}}/api/favoritos
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Listar favoritos sin autenticacion
+GET {{baseUrl}}/api/favoritos
+
+# Albumes
+
+### Listar albumes
+GET {{baseUrl}}/api/albumes
+
+### Filtrar albumes por categoria
+GET {{baseUrl}}/api/albumes?categoria=popular
+
+# Usuarios
+
+### Listar usuarios
+GET {{baseUrl}}/api/usuarios
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Actualizar avatar del usuario de prueba
+PUT {{baseUrl}}/api/usuarios/{{login.response.body.$.data.usuario.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+    "avatar": "https://example.com/avatar-prueba.png"
+}
+
+### Cerrar sesion
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{login.response.body.$.data.token}}
 
 # Eliminar cancion utilizada en las pruebas
 
