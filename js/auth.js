@@ -1,8 +1,11 @@
 // [IA] inicio · ia/2026-11-09_daviidcjcj_implementaciones_validacion_login.md
 // [IA] inicio · ia/2026-11-09_daviidcjcj_implementacion_usuarioguardado_cambiarfoto.md
-import { iniciarSesion } from "./api.js";
+import { iniciarSesion, registrarUsuario, obtenerSesionActual, cerrarSesion, actualizarUsuario } from "./api.js";
+import { mostrarToast } from "./notificaciones.js";
+import { leerAviso } from "./sesion.js";
+import { leerUsuario, borrarSesion } from "./sesion.js";
 
-const usuarioActivo = JSON.parse(localStorage.getItem('sesion_tenji'));
+const usuarioActivo = leerUsuario();
 const paginasProtegidas = ['dashboard.html', 'perfil.html', 'biblioteca.html', 'configuracion.html', 'playlist.html'];
 const paginaActual = window.location.pathname.split('/').pop();
 
@@ -16,7 +19,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuPerfil = document.getElementById('menuPerfil');
     const btnCerrarSesion = document.getElementById('btnCerrarSesion');
 
-    console.log("Estado de la sesión:", usuarioActivo);
 
     //nuevo
     if (usuarioActivo) {
@@ -33,38 +35,33 @@ document.addEventListener('DOMContentLoaded', () => {
         if (nombrePerfil) nombrePerfil.textContent = usuarioActivo.nombre;
         if (estadisticas) estadisticas.textContent = `${usuarioActivo.correo} • Oyente frecuente`;
 
-        if (fotoPerfil && usuarioActivo.avatar) {
-            fotoPerfil.src = usuarioActivo.avatar;
+                // [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend-usuarios.md
+        if (fotoPerfil) {
+            if (usuarioActivo.avatar) fotoPerfil.src = usuarioActivo.avatar;
 
             fotoPerfil.style.cursor = 'pointer';
             fotoPerfil.title = 'Haz clic para cambiar tu foto';
 
-            fotoPerfil.addEventListener('click', () => {
+            fotoPerfil.addEventListener('click', async () => {
                 const nuevaUrl = prompt("Ingresa el enlace (URL) de tu nueva foto de perfil:");
 
-                if (nuevaUrl && nuevaUrl.trim() !== "") {
-                    fotoPerfil.src = nuevaUrl.trim();
+                if (!nuevaUrl || nuevaUrl.trim() === "") return;
 
-                    usuarioActivo.avatar = nuevaUrl.trim();
-                    localStorage.setItem('sesion_tenji', JSON.stringify(usuarioActivo));
+                const respuesta = await actualizarUsuario(usuarioActivo.id, { avatar: nuevaUrl.trim() });
 
-                    let usuarios = JSON.parse(localStorage.getItem('usuarios_tenji')) || [];
-                    const index = usuarios.findIndex(u => u.correo === usuarioActivo.correo);
-
-                    if (index !== -1) {
-                        usuarios[index].avatar = nuevaUrl.trim();
-                        localStorage.setItem('usuarios_tenji', JSON.stringify(usuarios));
-                        alert("¡Foto de perfil actualizada con éxito!");
-                    }
+                if (!respuesta.ok) {
+                    mostrarToast(respuesta.errores?.avatar ?? respuesta.error, 'error');
+                    return;
                 }
+
+                fotoPerfil.src = nuevaUrl.trim();
+                usuarioActivo.avatar = nuevaUrl.trim();
+                mostrarToast('¡Foto actualizada!', 'exito');
             });
         }
-
-        if (estadisticas) {
-            estadisticas.textContent = `${usuarioActivo.correo} • Oyente frecuente`;
-        }
+        // [IA] fin
     }
-    // [IA] fin
+    
 
     if (btnPerfil && menuPerfil) {
         btnPerfil.addEventListener('click', (event) => {
@@ -80,17 +77,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (btnCerrarSesion) {
-        btnCerrarSesion.addEventListener('click', (event) => {
-            event.preventDefault();
-            localStorage.removeItem('sesion_tenji');
-            window.location.href = 'index.html';
-        });
-    }
+    btnCerrarSesion.addEventListener('click', (event) => {
+        event.preventDefault();
+        borrarSesion();
+        window.location.href = 'index.html';
+    });
+}
+
 
 });
 // [IA] fin 
 
-const formLogin = document.getElementById('formLogin');
+
+// [IA] inicio · ia/2026-12-18_daviidcjcj_integracion-auth-playlists.md
+const avisoSesion = document.getElementById('avisoSesion');
+if (avisoSesion) {
+    avisoSesion.textContent = leerAviso() ?? '';
+}
+// [IA] fin
 
 if (formLogin) {
 
@@ -112,7 +116,7 @@ if (formLogin) {
 
         if (correo.value.trim() === '') {
             errorCorreo.textContent =
-                'Debes ingresar tu correo o nombre de usuario';
+                                'Debes ingresar tu correo';
             formularioValido = false;
         }
         else if (correo.validity && correo.validity.typeMismatch) {
@@ -133,29 +137,29 @@ if (formLogin) {
             botonLogin.style.opacity = '0.7';
             botonLogin.style.cursor = 'not-allowed';
 
-            // [IA] inicio · ia/2026-11-09_daviidcjcj_implementaciones_validacion_login.md
-
-                       iniciarSesion(correo.value, password.value).then((resultado) => {
+                        // [IA] inicio · ia/2026-12-18_daviidcjcj_integracion-auth-playlists.md
+            iniciarSesion(correo.value, password.value).then((resultado) => {
                 if (resultado.ok) {
-                    const u = resultado.data;
-
-                    localStorage.setItem('sesion_tenji', JSON.stringify({
-                        id: u.id,
-                        nombre: u.nombre,
-                        correo: u.correo,
-                        avatar: u.avatar
-                    }));
-
+                    // iniciarSesion() ya guardo el token y el usuario (guardarSesion).
                     window.location.href = 'dashboard.html';
-                } else {
-                    errorPassword.textContent = resultado.error;
-                    botonLogin.disabled = false;
-                    botonLogin.textContent = 'Iniciar Sesión';
-                    botonLogin.style.opacity = '1';
-                    botonLogin.style.cursor = 'pointer';
+                    return;
                 }
-                // [IA] fin
+
+                // 422: el servidor indica que campo esta mal. 401/otros: mensaje general.
+                const errores = resultado.errores ?? {};
+                errorCorreo.textContent = errores.correo ?? '';
+                errorPassword.textContent = errores.password ?? '';
+
+                if (!errores.correo && !errores.password) {
+                    errorPassword.textContent = resultado.error;
+                }
+
+                botonLogin.disabled = false;
+                botonLogin.textContent = 'Iniciar Sesión';
+                botonLogin.style.opacity = '1';
+                botonLogin.style.cursor = 'pointer';
             });
+            // [IA] fin
         }
 
     });

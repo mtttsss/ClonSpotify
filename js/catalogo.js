@@ -46,8 +46,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            console.log('Canciones obtenidas desde la API:', respuesta.data);
-
 
             if (respuesta.data.length === 0) {
                 estadoCanciones.textContent = 'No se encontraron canciones.';
@@ -207,9 +205,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const tarjetasRecomendadas = respuestaRecomendados.data.map(crearTarjetaAlbum);
         contenedorRecomendados.replaceChildren(...tarjetasRecomendadas);
-
-        console.log('Álbumes populares cargados:', respuestaPopulares.data);
-        console.log('Álbumes recomendados cargados:', respuestaRecomendados.data);
 
     } catch (error) {
             console.error('Ocurrió un error al cargar los álbumes:', error);

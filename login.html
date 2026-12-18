@@ -17,11 +17,13 @@
         <section class="caja">
             <h1>Inicia Sesión</h1>
 
+            <p id="avisoSesion" class="mensaje-error" role="alert"></p>
+
             <form id="formLogin" action="index.html" novalidate>
                 <div class="g1">
-                    <label for="correo">Dirección de correo electrónico o nombre de usuario</label>
+                    <label for="correo">Dirección de correo electrónico</label>
 
-                    <input type="text" id="correo" placeholder="Correo electrónico o nombre de usuario" autocomplete="username" required>
+                    <input type="email" id="correo" placeholder="Correo electrónico" autocomplete="username" required>
 
                     <small id="errorCorreo" class="mensaje-error"></small>
                 </div>

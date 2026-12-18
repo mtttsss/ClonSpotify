@@ -1,3 +1,138 @@
+// [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend.md
+import { API_URL } from "./config.js";
+import { leerToken, leerUsuario, borrarSesion, guardarAviso, guardarSesion } from "./sesion.js";
+
+function sesionExpirada() {
+    borrarSesion();
+    guardarAviso("Tu sesión expiró. Inicia sesión nuevamente.");
+
+    if (!window.location.pathname.endsWith("login.html")) {
+        window.location.href = "login.html";
+    }
+}
+
+export async function solicitar(metodo, ruta, cuerpo, { redirigirEn401 = true } = {}) {
+    const token = leerToken();
+    const cabeceras = { Accept: "application/json" };
+    const opciones = { method: metodo, headers: cabeceras };
+
+    if (token) {
+        cabeceras.Authorization = `Bearer ${token}`;
+    }
+
+    if (cuerpo !== undefined) {
+        cabeceras["Content-Type"] = "application/json";
+        opciones.body = JSON.stringify(cuerpo);
+    }
+
+    let respuesta;
+    try {
+        respuesta = await fetch(`${API_URL}${ruta}`, opciones);
+    } catch {
+        return {
+            ok: false,
+            status: 0,
+            data: null,
+            meta: null,
+            error: "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+            errores: null
+        };
+    }
+
+    let contenido = null;
+    if (respuesta.status !== 204) {
+        try {
+            contenido = await respuesta.json();
+        } catch {
+            contenido = null;
+        }
+    }
+
+    if (respuesta.ok) {
+        return {
+            ok: true,
+            status: respuesta.status,
+            data: contenido?.data ?? null,
+            meta: contenido?.meta ?? null,
+            error: null,
+            errores: null
+        };
+    }
+
+    if (respuesta.status === 401 && token && redirigirEn401) {
+        sesionExpirada();
+    }
+
+    return {
+        ok: false,
+        status: respuesta.status,
+        data: null,
+        meta: null,
+        error: contenido?.error ?? `El servidor respondió con el código ${respuesta.status}.`,
+        errores: contenido?.errores ?? null
+    };
+}
+// [IA] fin
+// [IA] inicio · ia/2026-12-18_daviidcjcj_integracion-auth-playlists.md
+// ---------------------------------------------------------------
+// AUTENTICACION
+//   iniciarSesion(correo, password) -> POST /api/auth/login
+//   registrarUsuario(datos)         -> POST /api/auth/registro
+//   obtenerSesionActual()           -> GET  /api/auth/yo
+//   cerrarSesion()                  -> POST /api/auth/logout (204)
+// ---------------------------------------------------------------
+
+// En login y registro un 401/409 NO significa "sesion expirada", es una
+// respuesta esperada (credenciales malas, correo repetido). Por eso
+// redirigirEn401 va en false: asi no se redirige ni se borra la sesion.
+export async function iniciarSesion(correo, password) {
+    const respuesta = await solicitar(
+        "POST",
+        "/auth/login",
+        { correo: correo.trim(), password },
+        { redirigirEn401: false }
+    );
+
+    if (!respuesta.ok) {
+        return respuesta;
+    }
+
+    const { token, usuario } = respuesta.data ?? {};
+
+    if (!token || !usuario) {
+        return {
+            ...respuesta,
+            ok: false,
+            data: null,
+            error: "El servidor respondió con datos inesperados."
+        };
+    }
+
+    guardarSesion(token, usuario);
+    return respuesta;
+}
+
+export function registrarUsuario({ nombre, correo, password }) {
+    return solicitar(
+        "POST",
+        "/auth/registro",
+        { nombre, correo, password },
+        { redirigirEn401: false }
+    );
+}
+
+// Si el token expiro, solicitar() borra la sesion y redirige al login.
+export function obtenerSesionActual() {
+    return solicitar("GET", "/auth/yo");
+}
+
+// Si el token ya expiro el servidor responde 401: no importa, la sesion
+// local se borra igual.
+export async function cerrarSesion() {
+    await solicitar("POST", "/auth/logout", undefined, { redirigirEn401: false });
+    borrarSesion();
+}
+// [IA] fin
 // [IA] inicio · ia/2026-11-09_mtttsss_api-obtener-canciones.md
 
 // Tiempo de espera simulado: 500 milisegundos
@@ -13,127 +148,42 @@ function esperar(ms) {
 
 
 // [IA] inicio · ia/2026-11-09_mtttsss_api-obtener-canciones.md
+function construirQuery(parametros) {
+    const query = new URLSearchParams();
 
-export async function obtenerCanciones({
+    for (const [clave, valor] of Object.entries(parametros)) {
+        if (valor !== "" && valor !== undefined && valor !== null) {
+            query.set(clave, valor);
+        }
+    }
+
+    const texto = query.toString();
+    return texto ? `?${texto}` : "";
+}
+
+const LIMITE_CATALOGO = 100;
+
+export function obtenerCanciones({
     busqueda = "",
     genero = "",
-    ordenarPor = ""
+    ordenarPor = "",
+    pagina = "",
+    limite = LIMITE_CATALOGO
 } = {}) {
-
-    await esperar(LATENCIA);
-
-    try {
-        const respuesta = await fetch(new URL("../mocks/canciones.json", import.meta.url));
-
-        if (!respuesta.ok) {
-            return {
-                ok: false,
-                status: respuesta.status,
-                data: null,
-                error: "No se pudieron cargar las canciones"
-            };
-        }
-
-        let canciones = await respuesta.json();
-
-        // [IA] fin
-
-        // [IA] inicio · ia/2026-11-10_mtttsss_api-busqueda-canciones.md
-
-        if (busqueda) {
-            canciones = canciones.filter((cancion) => {
-                return (
-                    cancion.titulo.toLowerCase().includes(busqueda.toLowerCase()) ||
-                    cancion.artista.toLowerCase().includes(busqueda.toLowerCase())
-                );
-            });
-        }
-
-        // [IA] fin
-
-        // [IA] inicio · ia/2026-11-10_mtttsss_api-filtro-genero.md
-
-        if (genero) {
-            canciones = canciones.filter((cancion) => {
-                return cancion.genero.toLowerCase() === genero.toLowerCase();
-            });
-        }
-
-        // [IA] fin
-
-        if (ordenarPor === "duracion") {
-            canciones.sort((a, b) => a.duracion - b.duracion);
-        }
-
-        // sirve para ordenar por que cancion dura mas
-
-        if (ordenarPor === "titulo") {
-            canciones.sort((a, b) =>
-                a.titulo.localeCompare(b.titulo, "es")
-            );
-        }
-
-        // sirve para ordenar por titulo de la cancion
-
-        if (ordenarPor === "artista") {
-            canciones.sort((a, b) =>
-                a.artista.localeCompare(b.artista, "es")
-            );
-        }
-
-        // sirve para ordenar por artista de la cancion
-
-        // [IA] inicio · ia/2026-11-09_mtttsss_api-obtener-canciones.md
-
-        return {
-            ok: true,
-            status: 200,
-            data: canciones,
-            error: null
-        };
-
-    } catch (error) {
-        return {
-            ok: false,
-            status: 500,
-            data: null,
-            error: "Ocurrió un error al cargar las canciones"
-        };
-    }
+    return solicitar("GET", `/canciones${construirQuery({
+        busqueda: busqueda.trim(),
+        genero,
+        orden: ordenarPor,
+        pagina,
+        limite
+    })}`);
 }
 
 
 
-export async function obtenerCancion(id) {
-
-    const respuesta = await obtenerCanciones();
-
-    if (!respuesta.ok) {
-        return respuesta;
-    }
-
-    const cancion = respuesta.data.find((c) => {
-        return c.id === id;
-    });
-
-    if (!cancion) {
-        return {
-            ok: false,
-            status: 404,
-            data: null,
-            error: "Canción no encontrada"
-        };
-    }
-
-    return {
-        ok: true,
-        status: 200,
-        data: cancion,
-        error: null
-    };
+export function obtenerCancion(id) {
+    return solicitar("GET", `/canciones/${encodeURIComponent(id)}`);
 }
-
-// [IA] fin
 
 
 // CRUD, esta parte es para crear, actualizar y eliminar canciones, esta parte igual que la anterior fue una combinacion de IA con aprendizaje propio
@@ -569,170 +619,34 @@ export async function eliminarPlaylist(id) {
 
 
 
-export async function obtenerAlbumes({ categoria = "" } = {}) {
-
-    await esperar(LATENCIA);
-
-    try {
-        const respuesta = await fetch(
-            new URL("../mocks/albumes.json", import.meta.url)
-        );
-
-        if (!respuesta.ok) {
-            return {
-                ok: false,
-                status: respuesta.status,
-                data: null,
-                error: "No se pudieron cargar los álbumes"
-            };
-        }
-
-        let albumes = await respuesta.json();
-
-        if (!Array.isArray(albumes)) {
-            throw new Error("Los datos de álbumes no son válidos");
-        }
-
-
-        if (categoria) {
-            albumes = albumes.filter((album) => {
-                return album.categoria.toLowerCase() === categoria.toLowerCase();
-            });
-        }
-
-        return {
-            ok: true,
-            status: 200,
-            data: albumes,
-            error: null
-        };
-
-    } catch (error) {
-        console.error("Error al obtener álbumes:", error);
-
-        return {
-            ok: false,
-            status: 500,
-            data: null,
-            error: "Ocurrió un error al cargar los álbumes"
-        };
-    }
+export function obtenerAlbumes({ categoria = "" } = {}) {
+    return solicitar("GET", `/albumes${construirQuery({ categoria })}`);
 }
+
 
 
 // [IA] fin
 
-// [IA] inicio · ia/2026-11-12_daviidcjcj_seccionamigos_usuariosjson.md
-// Las validaciones fueron hechas en su mayoria por mi, por lo que no documente todo en el md
-
+// [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend-usuarios.md
 // ---------------------------------------------------------------
-// USUARIOS Y SESIÓN
-//   obtenerUsuarios()  -> GET  /api/usuarios
-//   iniciarSesion(...) -> POST /api/login
+// USUARIOS
+//   obtenerUsuarios()        -> GET /api/usuarios
+//   actualizarUsuario(...)   -> PUT /api/usuarios/:id
 // ---------------------------------------------------------------
 
-// Quita la contraseña antes de entregar un usuario a las vistas
-function usuarioPublico(usuario) {
-    const { password, ...resto } = usuario;
-    return resto;
+// Lista de usuarios para la sección de amistades
+export function obtenerUsuarios() {
+    return solicitar("GET", "/usuarios");
 }
 
-// Lee usuarios.json (con contraseña, solo uso interno)
-async function leerUsuariosMock() {
-    const respuesta = await fetch(new URL("../mocks/usuarios.json", import.meta.url));
+// Edita el perfil del usuario (hoy solo el avatar) y actualiza la sesión local
+export async function actualizarUsuario(id, datos) {
+    const respuesta = await solicitar("PUT", `/usuarios/${encodeURIComponent(id)}`, datos);
 
-    if (!respuesta.ok) {
-        throw new Error("No se pudo leer usuarios.json (" + respuesta.status + ")");
+    if (respuesta.ok && respuesta.data) {
+        guardarSesion(leerToken(), { ...leerUsuario(), ...respuesta.data });
     }
 
-    const usuarios = await respuesta.json();
-
-    if (!Array.isArray(usuarios)) {
-        throw new Error("Los datos de usuarios no son válidos");
-    }
-
-    return usuarios;
+    return respuesta;
 }
-
-// Devuelve los usuarios del JSON SIN contraseña (para la sección amigos)
-export async function obtenerUsuarios() {
-    await esperar(LATENCIA);
-
-    try {
-        const usuarios = await leerUsuariosMock();
-
-        return {
-            ok: true,
-            status: 200,
-            data: usuarios.map(usuarioPublico),
-            error: null
-        };
-    } catch (error) {
-        console.error("Error en obtenerUsuarios:", error);
-
-        return {
-            ok: false,
-            status: 500,
-            data: null,
-            error: "Ocurrió un error al cargar los usuarios"
-        };
-    }
-}
-
-// Valida contra usuarios.json y, si no está, contra los registrados en localStorage
-export async function iniciarSesion(identificador, password) {
-    await esperar(LATENCIA);
-
-    if (typeof identificador !== "string" || identificador.trim() === "" ||
-        typeof password !== "string" || password === "") {
-        return {
-            ok: false,
-            status: 400,
-            data: null,
-            error: "Debes ingresar tus credenciales"
-        };
-    }
-
-    try {
-        const buscado = identificador.trim().toLowerCase();
-
-        const delJson = await leerUsuariosMock();
-        const delRegistro = JSON.parse(localStorage.getItem("usuarios_tenji")) || [];
-
-        const coincide = (u) => {
-            return (
-                (u.correo || "").toLowerCase() === buscado ||
-                (u.nombre || "").toLowerCase() === buscado
-            ) && u.password === password;
-        };
-
-        const usuario = delJson.find(coincide) || delRegistro.find(coincide);
-
-        if (!usuario) {
-            return {
-                ok: false,
-                status: 401,
-                data: null,
-                error: "Correo o contraseña incorrectos."
-            };
-        }
-
-        return {
-            ok: true,
-            status: 200,
-            data: usuarioPublico(usuario),
-            error: null
-        };
-    } catch (error) {
-        console.error("Error en iniciarSesion:", error);
-
-        return {
-            ok: false,
-            status: 500,
-            data: null,
-            error: "No se pudo iniciar sesión. Intenta nuevamente."
-        };
-    }
-}
-
 // [IA] fin

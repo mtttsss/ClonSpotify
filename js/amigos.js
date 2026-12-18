@@ -1,14 +1,19 @@
 // [IA] inicio · ia/2026-11-12_daviidcjcj_seccionamigos_usuariosjson.md
 
 import { obtenerUsuarios } from "./api.js";
+// [IA] inicio · ia/2026-12-16_daviidcjcj_integracion-frontend-usuarios.md
+import { leerUsuario } from "./sesion.js";
+import { AVATAR_POR_DEFECTO } from "./config.js";
+// [IA] fin
 
 document.addEventListener('DOMContentLoaded', () => {
     const contenedor = document.getElementById('contenedor-amigos');
     const estado = document.getElementById('estado-amigos');
 
     if (!contenedor || !estado) return;
+    
 
-    const sesion = JSON.parse(localStorage.getItem('sesion_tenji'));
+    const sesion = leerUsuario();
 
     function crearElemento(etiqueta, clase, texto) {
         const elemento = document.createElement(etiqueta);
@@ -19,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function esElMismoUsuario(usuario) {
         if (!sesion) return false;
-        return usuario.correo === sesion.correo;
+        return usuario.id === sesion.id;
     }
 
     function pintarAmigos(amigos) {
@@ -29,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const tarjeta = crearElemento('article', 'portadas portadas-centradas');
 
             const foto = crearElemento('img', 'foto-redonda');
-            foto.src = amigo.avatar;
+            foto.src = amigo.avatar || AVATAR_POR_DEFECTO;
             foto.alt = `Foto de ${amigo.nombre}`;
 
             tarjeta.appendChild(foto);
