@@ -1,5 +1,4 @@
-
-import { Playlist, Cancion } from '../modelos/index.js';
+import { Playlist, Cancion, Usuario } from '../modelos/index.js';
 
 export async function crearPlaylist(req, res) {
     const datos = req.body;
@@ -93,7 +92,19 @@ export async function obtenerPlaylist(req, res) {
         });
     }
 
-    const playlist = await Playlist.findByPk(id);
+    const playlist = await Playlist.findByPk(id, {
+        include: [
+            {
+                model: Usuario,
+                as: 'usuario',
+                attributes: ['id', 'nombre', 'avatar']
+            },
+            {
+                model: Cancion,
+                as: 'canciones'
+            }
+        ]
+    });
 
     if (!playlist) {
         return res.status(404).json({
@@ -406,4 +417,3 @@ export async function quitarCancionPlaylist(req, res) {
 
     return res.status(204).end();
 }
-
