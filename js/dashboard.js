@@ -2,8 +2,6 @@
 
 import { obtenerCanciones, obtenerPlaylists } from "./api.js";
 
-console.log('dashboard.js cargado');
-
 document.addEventListener('DOMContentLoaded', () => {
     const estado = document.getElementById('estado-dashboard');
     const contenedorStats = document.getElementById('dash-stats');
