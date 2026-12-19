@@ -40,3 +40,11 @@
 | 2026-12-16 | @cristoballopez3-cpu | ChatGPT (GPT-6.2) | Implementacion de peticiones HTTP para comprobar la API | [Ver registro](2026-12-16_cristoballopez3-cpu-peticiones.md) |
 
 | 2026-12-18 | @mtttsss | ChatGPT | Controladores y rutas de usuarios | [Ver registro](2026-12-18_mtttsss_usuarios.md) |
+
+| 2026-12-16 | @daviidcjcj | Claude | Implementacion de config, sesion y funcion solicitar | [Ver registro](2026-12-16_daviidcjcj_integracion-frontend.md) |
+
+| 2026-12-18 | @daviidcjcj | Claude | Favoritos consumen la API REST en lugar de localStorage | [Ver registro](2026-12-18_daviidcjcj_favoritos-http.md) |
+
+| 2026-12-18| @daviidcjcj | Claude | Integración frontend, funciones de auth y login con la API | [Ver registro](2026-12-18_daviidcjcj_integracion-auth-playlist.md) |
+
+| 2026-12-18 | @daviidcjcj | Claude | Conectar amistades y cambio de foto de perfil con la API| [Ver registro](2026-12-18_daviidcjcj_integracion-frontend-usuarios.md) |
