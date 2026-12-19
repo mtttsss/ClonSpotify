@@ -93,11 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const generoPrincipal = [...generos.entries()]
             .sort((a, b) => b[1] - a[1])[0] || ['Sin datos', 0];
 
-
-        const cancionesGuardadas = playlists.reduce((total, playlist) => {
-            return total + (playlist.cancionIds || []).length;
-        }, 0);
-
         return {
             totalCanciones: canciones.length,
             segundosTotales,
@@ -105,8 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
             generoPrincipal,
             topArtistas,
             cancionesMasLargas,
-            totalPlaylists: playlists.length,
-            cancionesGuardadas
+                        totalPlaylists: playlists.length
         };
     }
 
