@@ -1,0 +1,246 @@
+@baseUrl = http://localhost:3000
+
+### Comprobar funcionamiento de la API
+GET {{baseUrl}}/api/salud
+
+### Comprobar origen permitido
+GET {{baseUrl}}/api/salud
+Origin: http://127.0.0.1:5500
+
+### Comprobar origen no permitido
+GET {{baseUrl}}/api/salud
+Origin: http://ejemplo.com
+
+
+# Filtros y listado de canciones
+
+### Listar canciones
+GET {{baseUrl}}/api/canciones
+
+### Buscar canciones
+GET {{baseUrl}}/api/canciones?busqueda=Easykid
+
+### Filtrar por genero
+GET {{baseUrl}}/api/canciones?genero=rock
+
+### Ordenar por titulo
+GET {{baseUrl}}/api/canciones?orden=titulo
+
+### Paginar canciones
+GET {{baseUrl}}/api/canciones?pagina=2&limite=5
+
+### Pagina invalida
+GET {{baseUrl}}/api/canciones?pagina=-1
+
+### Limite invalido
+GET {{baseUrl}}/api/canciones?limite=101
+
+### Ordenamiento invalido
+GET {{baseUrl}}/api/canciones?orden=inventado
+
+
+# Autenticacion
+
+### Registrar usuario de prueba
+POST {{baseUrl}}/api/auth/registro
+Content-Type: application/json
+
+{
+    "nombre": "Usuario Prueba",
+    "correo": "prueba@tenji.test",
+    "password": "Prueba123!"
+}
+
+### Iniciar sesion
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "correo": "prueba@tenji.test",
+    "password": "Prueba123!"
+}
+
+### Obtener usuario autenticado
+GET {{baseUrl}}/api/auth/yo
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Obtener usuario sin autenticacion
+GET {{baseUrl}}/api/auth/yo
+
+### Iniciar sesion con contraseña incorrecta
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "correo": "prueba@tenji.test",
+    "password": "incorrecta"
+}
+
+### Iniciar sesion como administrador
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "correo": "{{$dotenv ADMIN_CORREO}}",
+    "password": "{{$dotenv ADMIN_PASSWORD}}"
+}
+
+
+# CRUD de canciones
+
+### Crear cancion
+# @name crearCancion
+POST {{baseUrl}}/api/canciones
+Authorization: Bearer {{loginAdmin.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+    "titulo": "Cancion de prueba",
+    "artista": "Artista de prueba",
+    "album": "Album de prueba",
+    "genero": "Rock",
+    "duracion": 180
+}
+
+### Obtener cancion creada
+GET {{baseUrl}}/api/canciones/{{crearCancion.response.body.$.data.id}}
+
+### Actualizar cancion
+PUT {{baseUrl}}/api/canciones/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+    "titulo": "Cancion modificada",
+    "artista": "Artista de prueba",
+    "album": "Album de prueba",
+    "genero": "Rock",
+    "duracion": 200
+}
+
+### Crear cancion sin autenticacion
+POST {{baseUrl}}/api/canciones
+
+### Crear cancion sin permisos de administrador
+POST {{baseUrl}}/api/canciones
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+
+# CRUD de playlists
+
+### Listar playlists
+GET {{baseUrl}}/api/playlists
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Crear playlist
+# @name crearPlaylist
+POST {{baseUrl}}/api/playlists
+Authorization: Bearer {{login.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+    "nombre": "Playlist de prueba",
+    "descripcion": "Prueba de la API"
+}
+
+### Obtener playlist
+GET {{baseUrl}}/api/playlists/{{crearPlaylist.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Actualizar playlist
+PUT {{baseUrl}}/api/playlists/{{crearPlaylist.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+    "nombre": "Playlist modificada",
+    "descripcion": "Descripcion actualizada"
+}
+
+### Agregar cancion a playlist
+POST {{baseUrl}}/api/playlists/{{crearPlaylist.response.body.$.data.id}}/canciones
+Authorization: Bearer {{login.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+    "cancionId": {{crearCancion.response.body.$.data.id}}
+}
+
+### Listar canciones de playlist
+GET {{baseUrl}}/api/playlists/{{crearPlaylist.response.body.$.data.id}}/canciones
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Quitar cancion de playlist
+DELETE {{baseUrl}}/api/playlists/{{crearPlaylist.response.body.$.data.id}}/canciones/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Eliminar playlist
+DELETE {{baseUrl}}/api/playlists/{{crearPlaylist.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Listar playlists sin autenticacion
+GET {{baseUrl}}/api/playlists
+
+# Favoritos
+
+### Listar favoritos
+GET {{baseUrl}}/api/favoritos
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Agregar favorito
+POST {{baseUrl}}/api/favoritos/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Agregar favorito duplicado
+POST {{baseUrl}}/api/favoritos/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Comprobar favorito agregado
+GET {{baseUrl}}/api/favoritos
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Quitar favorito
+DELETE {{baseUrl}}/api/favoritos/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Comprobar favorito eliminado
+GET {{baseUrl}}/api/favoritos
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Listar favoritos sin autenticacion
+GET {{baseUrl}}/api/favoritos
+
+# Albumes
+
+### Listar albumes
+GET {{baseUrl}}/api/albumes
+
+### Filtrar albumes por categoria
+GET {{baseUrl}}/api/albumes?categoria=popular
+
+# Usuarios
+
+### Listar usuarios
+GET {{baseUrl}}/api/usuarios
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+### Actualizar avatar del usuario de prueba
+PUT {{baseUrl}}/api/usuarios/{{login.response.body.$.data.usuario.id}}
+Authorization: Bearer {{login.response.body.$.data.token}}
+Content-Type: application/json
+
+{
+    "avatar": "https://example.com/avatar-prueba.png"
+}
+
+### Cerrar sesion
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{login.response.body.$.data.token}}
+
+# Eliminar cancion utilizada en las pruebas
+
+### Eliminar cancion
+DELETE {{baseUrl}}/api/canciones/{{crearCancion.response.body.$.data.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.data.token}}

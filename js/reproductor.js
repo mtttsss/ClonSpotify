@@ -1,26 +1,29 @@
+// [IA] inicio · ia/2026-12-18_daviidcjcj_favoritos-http.md
+import { obtenerFavoritos, agregarFavorito, quitarFavorito } from "./api.js";
+import { leerToken } from "./sesion.js";
+import { mostrarToast } from "./notificaciones.js";
+// [IA] fin
+
 
 const botonLike = document.querySelector('.like');
 
 let cancionSeleccionadaId = null;
 
-// Obtener la clave de favoritos del usuario que inició sesión
-function obtenerClaveLikes() {
-    const usuario = JSON.parse(localStorage.getItem('sesion_tenji'));
+// [IA] inicio · ia/2026-12-18_daviidcjcj_favoritos-http.md
+// Favoritos del usuario, cargados desde la API
+let favoritos = new Set();
 
-    if (!usuario || usuario.id === undefined || usuario.id === null) {
-        return null;
+async function cargarFavoritos() {
+    if (!leerToken()) return;
+
+    const respuesta = await obtenerFavoritos();
+
+    if (respuesta.ok) {
+        favoritos = new Set(respuesta.data.map((cancion) => cancion.id));
+        actualizarBotonLike();
     }
-
-    return `tenji_likes_${usuario.id}`;
 }
-
-function obtenerLikes() {
-    const clave = obtenerClaveLikes();
-
-    if (!clave) return [];
-
-    return JSON.parse(localStorage.getItem(clave)) || [];
-}
+// [IA] fin
 
 function actualizarBotonLike() {
     if (!botonLike) return;
@@ -34,8 +37,9 @@ function actualizarBotonLike() {
 
     botonLike.disabled = false;
 
-    const likes = obtenerLikes();
-    const tieneLike = likes.includes(cancionSeleccionadaId);
+    // [IA] inicio · ia/2026-12-18_daviidcjcj_favoritos-http.md
+    const tieneLike = favoritos.has(cancionSeleccionadaId);
+// [IA] fin
 
     botonLike.textContent = tieneLike ? '♥' : '♡';
     botonLike.style.color = tieneLike ? '#5e17eb' : '#fff';
@@ -44,33 +48,37 @@ function actualizarBotonLike() {
 if (botonLike) {
 
     actualizarBotonLike();
+        cargarFavoritos();
 
-    botonLike.addEventListener('click', () => {
+    // [IA] inicio · ia/2026-12-18_daviidcjcj_favoritos-http.md
+    botonLike.addEventListener('click', async () => {
 
         if (cancionSeleccionadaId === null) return;
 
-        const clave = obtenerClaveLikes();
-
-        if (!clave) {
-            console.error('No hay un usuario conectado.');
+        if (!leerToken()) {
+            mostrarToast('Inicia sesión para guardar favoritos.', 'error');
             return;
         }
 
-        let likes = obtenerLikes();
+        botonLike.disabled = true;
 
-        if (likes.includes(cancionSeleccionadaId)) {
-            likes = likes.filter(id => id !== cancionSeleccionadaId);
+        const id = cancionSeleccionadaId;
+        const yaEsFavorito = favoritos.has(id);
+
+        const respuesta = yaEsFavorito
+            ? await quitarFavorito(id)
+            : await agregarFavorito(id);
+
+        if (respuesta.ok) {
+            if (yaEsFavorito) favoritos.delete(id);
+            else favoritos.add(id);
         } else {
-            likes.push(cancionSeleccionadaId);
+            mostrarToast(respuesta.error, 'error');
         }
 
-        localStorage.setItem(clave, JSON.stringify(likes));
-
         actualizarBotonLike();
-
-        console.log('Usuario:', clave);
-        console.log('Canciones favoritas:', likes);
     });
+// [IA] fin
 }
 
 document.addEventListener('click', (event) => {

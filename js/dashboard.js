@@ -2,8 +2,6 @@
 
 import { obtenerCanciones, obtenerPlaylists } from "./api.js";
 
-console.log('dashboard.js cargado');
-
 document.addEventListener('DOMContentLoaded', () => {
     const estado = document.getElementById('estado-dashboard');
     const contenedorStats = document.getElementById('dash-stats');
@@ -95,11 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const generoPrincipal = [...generos.entries()]
             .sort((a, b) => b[1] - a[1])[0] || ['Sin datos', 0];
 
-
-        const cancionesGuardadas = playlists.reduce((total, playlist) => {
-            return total + (playlist.cancionIds || []).length;
-        }, 0);
-
         return {
             totalCanciones: canciones.length,
             segundosTotales,
@@ -107,8 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
             generoPrincipal,
             topArtistas,
             cancionesMasLargas,
-            totalPlaylists: playlists.length,
-            cancionesGuardadas
+                        totalPlaylists: playlists.length
         };
     }
 
@@ -117,7 +109,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function pintarStats(m) {
         const badgePlaylists = m.totalPlaylists === 0
             ? 'Crea una en tu biblioteca'
-            : `${m.cancionesGuardadas} canciones guardadas`;
+                        // [IA] inicio · ia/2026-12-18_daviidcjcj_detalle-dashboard-http.md
+            : 'En tu biblioteca';
+            // [IA] fin
 
         const tarjetas = [
             { icono: '🎧', valor: formatearDuracion(m.segundosTotales), label: 'Duración del catálogo', badge: `${m.totalCanciones} canciones`, tipo: 'neutro' },

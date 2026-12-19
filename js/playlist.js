@@ -1,5 +1,5 @@
 // [IA] inicio · ia/2026-11-11_daviidcjcj_playlist_detalle.md
-import { obtenerPlaylist, obtenerCanciones } from "./api.js";
+import { obtenerPlaylist } from "./api.js";
 
 const contenedor = document.getElementById("contenedor-playlist");
 
@@ -120,6 +120,8 @@ async function cargarDetalleInterno() {
     if (!respuesta.ok) {
         if (respuesta.status === 404) {
             mostrarError("Playlist no encontrada");
+                    } else if (respuesta.status === 403) {
+            mostrarError("No tienes permiso para ver esta playlist.");
         } else if (respuesta.status === 400) {
             mostrarError(respuesta.error);
         } else {
@@ -128,19 +130,9 @@ async function cargarDetalleInterno() {
         return;
     }
 
-    const playlist = respuesta.data;
-    const cancionesRespuesta = await obtenerCanciones();
-
-    if (!cancionesRespuesta.ok) {
-        mostrarPlaylist(playlist, [], "No se pudieron cargar las canciones de esta playlist.");
-        return;
-    }
-
-    const canciones = playlist.cancionIds
-        .map((idCancion) => cancionesRespuesta.data.find((c) => c.id === idCancion))
-        .filter(Boolean);
-
-    mostrarPlaylist(playlist, canciones, null);
+       // [IA] inicio · ia/2026-12-18_daviidcjcj_detalle-dashboard-http.md
+    mostrarPlaylist(respuesta.data, respuesta.data.canciones ?? [], null);
+    // [IA] fin
 }
 
 cargarDetalle();

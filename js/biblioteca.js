@@ -40,7 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Abrir modal para editar
     document.addEventListener('click', async (event) => {
         const botonEditar = event.target.closest('.btn-editar');
         if (!botonEditar) return;
@@ -49,14 +48,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const respuesta = await obtenerPlaylists();
 
         if (!respuesta.ok) {
-            alert('No se pudieron cargar las playlists: ' + respuesta.error);
+                        mostrarToast('No se pudieron cargar las playlists: ' + respuesta.error, 'error');
             return;
         }
 
         const playlist = respuesta.data.find(p => p.id === id);
 
         if (!playlist) {
-            alert('No se encontró la playlist.');
+                        mostrarToast('No se encontró la playlist.', 'error');
             return;
         }
 
@@ -131,7 +130,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 cerrarModal();
                 await cargarMisPlaylists();
             } else {
-                if (errorPlaylist) errorPlaylist.textContent = respuesta.error;
+                                if (errorPlaylist) {
+                    errorPlaylist.textContent = respuesta.errores?.nombre
+                        ?? respuesta.errores?.descripcion
+                        ?? respuesta.error;
+                }
                 btnGuardarModal.disabled = false;
                 btnGuardarModal.textContent =
                     playlistEnEdicion !== null ? 'Guardar cambios' : 'Crear';
@@ -289,8 +292,7 @@ document.addEventListener('click', async (event) => {
             await cargarMisPlaylists();
 
         } else {
-            console.error("Error al eliminar la playlist:", respuesta.error);
-            alert("No se pudo eliminar: " + respuesta.error);
+                      mostrarToast("No se pudo eliminar: " + respuesta.error, 'error');
         }
     }
 });
